@@ -190,6 +190,25 @@ capacidades:
       - "34711000"   # aeronaves
       - "32333000"   # equipo de grabación/reproducción de vídeo
 
+  evaluacion_proveedores:
+    etiqueta: "Evaluación de proveedores"
+    palabras_clave:
+      - "evaluación de proveedores"
+      - "homologación de proveedores"
+      - "riesgo de proveedores"
+      - "riesgos de proveedores"
+      - "supplier assessment"
+      - "supplier risk monitoring"
+      - "supplier risk management"
+    palabras_obligatorias:
+      - "software"
+      - "plataforma"
+      - "integración"
+      - "licencias"
+      - "servicios de soporte"
+      - "data integration"
+      - "managed service"
+
 # --------------------------------------------------------------
 # FUENTES
 # --------------------------------------------------------------

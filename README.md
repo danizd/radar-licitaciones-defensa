@@ -219,12 +219,31 @@ como GitHub Pages (o cualquier hosting estático) y añade esa URL a tu lector
 RSS (Feedly, Inoreader, ...). El workflow ya lo deja commiteado en el repo;
 solo tienes que servir la carpeta `output/`.
 
+### Resaltado y vista previa del correo
+
+La capacidad `evaluacion_proveedores` exige al menos una palabra clave sobre
+evaluación, homologación o riesgo de proveedores y al menos un término de
+contexto técnico o de servicios. El correo pone el fondo verde claro
+(`#ECFDF5`) y conserva el distintivo «Evaluación de proveedores» si el anuncio
+trae ese ID como categoría RSS, incluso si tiene otras capacidades. Las tarjetas
+restantes siguen siendo blancas. Los feeds antiguos sin categorías estructuradas
+conservan las etiquetas visibles de su descripción, sin activar el resaltado.
+
+Para previsualizar todo el feed sin enviar correos ni actualizar `vistos.json`:
+
+```bash
+python scripts/enviar_novedades.py --dry-run --todos --preview-html output/preview_proveedores.html
+```
+
+Abre el HTML en el navegador. Para ver el resaltado, usa un feed generado con
+la nueva configuración que contenga al menos un anuncio de esa capacidad.
+
 ## Tests
 
 Hay un test de humo que usa fixtures locales (sin tocar red real) para
 comprobar el parseo de PLACSP (incluido el importe), la normalización de
 TED, el filtrado por capacidades, el filtro por importe máximo (tier-2), el
-cálculo de novedades del email y la generación del RSS:
+cálculo de novedades, la generación del RSS y el resaltado en el correo:
 
 ```bash
 python -m tests.test_smoke

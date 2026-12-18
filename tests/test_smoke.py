@@ -7,7 +7,10 @@ Ejecutar con:
 """
 import json
 import os
+import re
 import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -219,6 +222,67 @@ def test_novedades_sin_config_smtp_error():
     print("OK: falta de SMTP da error claro")
 
 
+def test_evaluacion_proveedores_del_rss_al_email() -> None:
+    """Comprueba la clasificación, los GUID y el fondo de cada tarjeta."""
+    config = aggregator.cargar_config(os.path.join(RUTA_FIXTURES, "..", "..", "config.yaml"))
+    items = [
+        {"id": "soporte", "titulo": "Servicios de soporte para evaluación de proveedores"},
+        {"id": "generica", "titulo": "Homologación de proveedores de mobiliario"},
+        {"id": "mixta", "titulo": "Plataforma de ciberseguridad y gestión del riesgo de proveedores"},
+        {"id": "ordinaria", "titulo": "Servicios de ciberseguridad"},
+    ]
+    filtrados = aggregator.filtrar_por_capacidades(items, config)
+    assert [item["id"] for item in filtrados] == ["soporte", "mixta", "ordinaria"]
+
+    with TemporaryDirectory() as directorio:
+        ruta = str(Path(directorio) / "proveedores.xml")
+        config["salida"]["fichero"] = ruta
+        aggregator.generar_rss(filtrados, config)
+        leidos = novedades.leer_ids_feed(ruta)
+
+    assert {item["id"]: set(item["ids_capacidades"]) for item in leidos} == {
+        "soporte": {"evaluacion_proveedores"},
+        "mixta": {"ciberseguridad", "evaluacion_proveedores"},
+        "ordinaria": {"ciberseguridad"},
+    }
+    html = novedades.construir_email(leidos).get_body(preferencelist=("html",)).get_content()
+    tarjetas = re.split(r"<!-- Card \d+ -->", html)[1:]
+    assert len(tarjetas) == len(leidos)
+    for item, tarjeta in zip(leidos, tarjetas):
+        if item["id"] == "ordinaria":
+            assert '<td style="background:#ffffff;border:1px solid' in tarjeta
+            assert '">Evaluación de proveedores</span>' not in tarjeta
+        else:
+            assert '<td style="background:#ECFDF5;border:1px solid' in tarjeta
+            assert '">Evaluación de proveedores</span>' in tarjeta
+        if item["id"] == "mixta":
+            assert '">Ciberseguridad</span>' in tarjeta
+    print("OK: evaluación de proveedores (condición AND, categorías RSS, GUID y colores)")
+
+
+def test_email_con_feed_anterior_sin_categorias() -> None:
+    """Un feed antiguo conserva el distintivo, pero no activa el resaltado."""
+    rss = """<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>Test</title><item>
+  <guid isPermaLink="false">antiguo</guid>
+  <title>Servicios de soporte para evaluación de proveedores</title>
+  <description>Capacidades detectadas: Evaluación de proveedores&lt;br/&gt;Resumen original</description>
+</item></channel></rss>
+"""
+    with TemporaryDirectory() as directorio:
+        ruta = Path(directorio) / "anterior.xml"
+        ruta.write_text(rss, encoding="utf-8")
+        item, = novedades.leer_ids_feed(str(ruta))
+
+    assert item["capacidades"] == ["Evaluación de proveedores"]
+    assert item["ids_capacidades"] == []
+    assert item["resumen"] == "Resumen original"
+    tarjeta = novedades._html_card(item, 1)
+    assert '<td style="background:#ffffff;border:1px solid' in tarjeta
+    assert '">Evaluación de proveedores</span>' in tarjeta
+    print("OK: el feed antiguo conserva las etiquetas sin resaltar por el texto")
+
+
 def test_ted_normalizacion():
     ruta = os.path.join(RUTA_FIXTURES, "ted_ejemplo.json")
     with open(ruta, "r", encoding="utf-8") as f:
@@ -310,4 +374,6 @@ if __name__ == "__main__":
     test_filtro_por_importe_maximo()
     test_novedades_email()
     test_novedades_sin_config_smtp_error()
+    test_evaluacion_proveedores_del_rss_al_email()
+    test_email_con_feed_anterior_sin_categorias()
     print("\nTodos los tests de humo han pasado correctamente.")

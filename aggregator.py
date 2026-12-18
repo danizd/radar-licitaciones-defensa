@@ -70,6 +70,7 @@ def filtrar_por_capacidades(items: list[dict], config: dict) -> list[dict]:
             texto, indice, longitud_max_acronimo=longitud_max_acronimo
         )
         if coincidencias:
+            item["ids_capacidades"] = coincidencias
             item["capacidades_detectadas"] = [etiquetas.get(c, c) for c in coincidencias]
             filtrados.append(item)
     return filtrados
@@ -137,6 +138,8 @@ def generar_rss(items: list[dict], config: dict) -> str:
         fe.id(identificador)
         titulo = item.get("titulo") or "(sin título)"
         fe.title(f"[{item.get('fuente', '?')}] {titulo}")
+        for capacidad_id in item.get("ids_capacidades", []):
+            fe.category(term=capacidad_id)
 
         capacidades = ", ".join(item.get("capacidades_detectadas", []))
         descripcion = item.get("resumen", "") or ""

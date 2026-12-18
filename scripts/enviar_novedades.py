@@ -104,7 +104,7 @@ def _extraer_capacidades_y_resumen(raw_desc: str) -> tuple[list[str], str]:
 
 
 def leer_ids_feed(ruta: str) -> list[dict]:
-    """Devuelve [{id, titulo, enlace, fuente, capacidades, resumen, fecha}] desde el RSS."""
+    """Lee los anuncios del RSS conservando sus IDs y etiquetas de capacidad."""
     feed = feedparser.parse(ruta)
     items = []
     for entrada in feed.entries:
@@ -139,6 +139,7 @@ def leer_ids_feed(ruta: str) -> list[dict]:
             "enlace": entrada.get("link", ""),
             "fuente": fuente,
             "capacidades": capacidades,
+            "ids_capacidades": [tag["term"] for tag in entrada.get("tags", []) if tag.get("term")],
             "resumen": resumen,
             "fecha": fecha_corta,
         })
@@ -194,6 +195,9 @@ def _html_card(item: dict, idx: int) -> str:
     accent = fuente_cfg["accent"]
     bg = fuente_cfg["bg"]
     fg = fuente_cfg["fg"]
+    fondo_tarjeta = (
+        "#ECFDF5" if "evaluacion_proveedores" in item.get("ids_capacidades", []) else "#ffffff"
+    )
 
     # Resumen truncado para email
     if len(resumen) > 220:
@@ -230,7 +234,7 @@ def _html_card(item: dict, idx: int) -> str:
     <!-- Card {idx} -->
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;">
       <tr>
-        <td style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid {accent};border-radius:8px;overflow:hidden;">
+        <td style="background:{fondo_tarjeta};border:1px solid #e2e8f0;border-left:4px solid {accent};border-radius:8px;overflow:hidden;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td style="padding:14px 20px 6px 20px;">
